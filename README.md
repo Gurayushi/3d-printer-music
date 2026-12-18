@@ -73,12 +73,6 @@ Bambu does not document `M1006`. The format comes from community projects tested
 
 Enter the address of the web interface (for example `192.168.1.50:4408`). The page uploads the file to Moonraker and never starts the print. It cannot read the printer's reply, so check that the file is there. Printers that require login will reject the upload. The address is saved in your browser.
 
-## Testing status
-
-- G-code generation is checked by automated tests; the interface was checked in Microsoft Edge.
-- Development used a rooted Creality K1 Max. **Playback has not been verified on other printers**, including Bambu Lab.
-- Printer presets are typical values. Check yours before running.
-- Resin printers are not supported.
 
 Reports from real hardware are welcome: open an issue with your printer model, firmware and what you heard.
 
@@ -94,7 +88,7 @@ This software is provided **as is**, without warranty of any kind. The author is
 
 ## Credits
 
-- Turkish March (Mozart K.331): public domain MIDI from the [Mutopia Project](https://www.mutopiaproject.org/), maintained by Rune Zedeler and Chris Sawer
+- public domain MIDI from the [Mutopia Project](https://www.mutopiaproject.org/), maintained by Rune Zedeler and Chris Sawer
 - `M1006` format: [bambu-midi-gcode](https://github.com/sandopolo928/bambu-midi-gcode) and [bambu-midi-music](https://github.com/bob-takuya/bambu-midi-music)
 
 This project is not affiliated with Creality, Bambu Lab or any other printer maker.
