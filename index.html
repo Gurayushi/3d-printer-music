@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Printer Music</title>
+<style>
+  :root { color-scheme: dark; --cyan: #00f0ff; --pink: #ff2bd6; --lime: #b6ff3b; --text: #e9f6ff; --muted: #8da2bd; --card: rgba(10, 12, 22, .78); }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #000; color: var(--text); min-height: 100vh; }
+  #bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+  main { max-width: 900px; margin: 0 auto; padding: 32px 16px 56px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  h1 { font-size: clamp(24px, 5vw, 38px); line-height: 1.2; margin: 0; letter-spacing: .02em; text-transform: uppercase;
+    background: linear-gradient(90deg, var(--cyan), var(--pink), var(--lime), var(--cyan)); background-size: 300% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 14px rgba(0, 240, 255, .45)); animation: flow 8s linear infinite; }
+  @keyframes flow { to { background-position: 300% 0; } }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .22em; color: var(--cyan); text-shadow: 0 0 10px var(--cyan); margin: 0 0 14px; }
+  .sub { color: var(--muted); margin: 6px 0 0; }
+  section { position: relative; background: var(--card); backdrop-filter: blur(10px); border: 1px solid rgba(0, 240, 255, .35); border-radius: 16px; padding: 22px; margin-top: 20px;
+    box-shadow: 0 0 18px rgba(0, 240, 255, .12), inset 0 0 30px rgba(255, 43, 214, .05); transition: border-color .25s, box-shadow .25s; }
+  section:hover, section:focus-within { border-color: var(--pink); box-shadow: 0 0 26px rgba(255, 43, 214, .3), inset 0 0 30px rgba(0, 240, 255, .06); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+  label { display: block; font-weight: 600; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  select, input, textarea { width: 100%; font: inherit; color: var(--text); background: #05060c; border: 1px solid #27324a; border-radius: 10px; padding: 10px 12px; transition: border-color .2s, box-shadow .2s; }
+  select:focus, input:focus, textarea:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(0, 240, 255, .3), 0 0 16px rgba(0, 240, 255, .35); }
+  textarea { font: 13px/1.6 ui-monospace, Consolas, monospace; color: var(--lime); resize: vertical; }
+  .field { margin-top: 14px; }
+  .check { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .check input { width: 18px; height: 18px; padding: 0; accent-color: var(--cyan); }
+  .hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  button { font: inherit; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; border-radius: 10px; padding: 13px 24px; cursor: pointer;
+    border: 1px solid var(--cyan); background: linear-gradient(90deg, var(--cyan), var(--pink)); color: #000; box-shadow: 0 0 18px rgba(0, 240, 255, .45); transition: transform .15s, box-shadow .2s; }
+  button:hover { transform: translateY(-2px); box-shadow: 0 0 30px rgba(255, 43, 214, .75); }
+  button:active { transform: translateY(1px); }
+  button.ghost { background: transparent; color: var(--cyan); box-shadow: inset 0 0 12px rgba(0, 240, 255, .25); }
+  .langsw { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; color: var(--muted); }
+  #lang { appearance: none; position: relative; width: 52px; height: 28px; padding: 0; margin: 0; border-radius: 999px; cursor: pointer; border-color: var(--cyan); box-shadow: 0 0 12px rgba(0, 240, 255, .45); }
+  #lang::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); transition: transform .2s, background .2s; }
+  #lang:checked { border-color: var(--pink); box-shadow: 0 0 12px rgba(255, 43, 214, .55); }
+  #lang:checked::after { transform: translateX(24px); background: var(--pink); box-shadow: 0 0 10px var(--pink); }
+  :focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+  .warn { border: 1px solid var(--pink); background: rgba(255, 43, 214, .09); border-radius: 12px; padding: 14px 18px; margin-top: 20px; box-shadow: 0 0 18px rgba(255, 43, 214, .25); }
+  .warn p { margin: 0; } .warn p + p { margin-top: 8px; font-weight: 700; color: var(--pink); }
+  #roll { display: block; width: 100%; height: 190px; background: #03040a; border: 1px solid #27324a; border-radius: 10px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 14px; }
+  #msg { margin: 14px 0 0; min-height: 1.5em; color: var(--lime); text-shadow: 0 0 8px rgba(182, 255, 59, .5); }
+  summary { cursor: pointer; font-weight: 700; color: var(--cyan); }
+  li { margin-top: 6px; }
+  a { color: var(--pink); }
+  @media (prefers-reduced-motion: reduce) { h1 { animation: none; } button, section { transition: none; } }
+</style>
+<canvas id="bg" aria-hidden="true"></canvas>
+<main>
+<header>
+  <div><h1 data-t="title"></h1><p class="sub" data-t="sub"></p></div>
+  <div class="langsw"><span>VI</span><input type="checkbox" role="switch" id="lang" aria-label="English"><span>EN</span></div>
+</header>
+<div class="warn"><p data-t="warn"></p><p data-t="disclaimer"></p></div>
+
+<section>
+  <h2 data-t="sPrinter"></h2>
+  <label for="printer" data-t="printer"></label>
+  <select id="printer"></select>
+  <div class="grid field">
+    <div><label for="w" data-t="bedX"></label><input type="number" id="w" min="100"></div>
+    <div><label for="h" data-t="bedY"></label><input type="number" id="h" min="100"></div>
+    <div><label for="spm" data-t="spm"></label><input type="number" id="spm" min="1" step="0.01"></div>
+    <div><label for="accel" data-t="accel"></label><input type="number" id="accel" min="100" step="500"></div>
+  </div>
+  <p class="hint" data-t="accelHint"></p>
+  <div id="homeBox" class="field"><label class="check"><input type="checkbox" id="home" checked> <span data-t="home"></span></label><p class="hint" data-t="homeHint"></p></div>
+</section>
+
+<section>
+  <h2 data-t="sMusic"></h2>
+  <div class="grid">
+    <div><label for="mode" data-t="mode"></label><select id="mode">
+      <option value="move2" data-t="move2"></option>
+      <option value="move1" data-t="move1"></option>
+      <option value="music" data-t="music"></option>
+      <option value="bambu" data-t="bambu"></option>
+    </select></div>
+    <div id="axisBox" hidden><label for="axis" data-t="axis"></label><select id="axis"><option value="x">X</option><option value="y">Y</option></select></div>
+    <div><label for="song" data-t="song"></label><select id="song"></select></div>
+  </div>
+  <p class="hint" id="modeHint"></p>
+  <div class="field"><label for="midi" data-t="midi"></label><input type="file" id="midi" accept=".mid,.midi"></div>
+  <div class="field"><label for="mel" data-t="mel"></label><textarea id="mel" rows="4"></textarea></div>
+  <div class="field"><label for="bass" data-t="bass"></label><textarea id="bass" rows="4"></textarea></div>
+  <p class="hint" data-t="noteHint"></p>
+  <div class="grid field">
+    <div><label for="beat" data-t="beat"></label><input type="number" id="beat" min="0.05" step="0.05"></div>
+    <div><label for="speed" data-t="speed"></label><input type="number" id="speed" value="100" min="10"></div>
+  </div>
+</section>
+
+<section>
+  <h2 data-t="sRoll"></h2>
+  <canvas id="roll" role="img" aria-label="piano roll"></canvas>
+  <div class="actions field"><button type="button" id="play" class="ghost"></button></div>
+  <p class="hint" data-t="playHint"></p>
+</section>
+
+<section>
+  <h2 data-t="sOut"></h2>
+  <div class="actions">
+    <button type="button" id="go" data-t="download"></button>
+    <button type="button" id="send" class="ghost" data-t="send"></button>
+    <button type="button" id="copy" class="ghost" data-t="copy"></button>
+  </div>
+  <div class="field"><label for="host" data-t="host"></label><input id="host" placeholder="192.168.1.50:4408"></div>
+  <p class="hint" data-t="hostHint"></p>
+  <p id="msg" role="status"></p>
+</section>
+
+<section>
+  <details>
+    <summary data-t="bambuGuide"></summary>
+    <ol><li data-t="b1"></li><li data-t="b2"></li><li data-t="b3"></li><li data-t="b4"></li></ol>
+    <p class="hint" data-t="bambuNote"></p>
+  </details>
+</section>
+
+<section>
+  <details>
+    <summary data-t="guide"></summary>
+    <ol>
+      <li><span data-t="g1"></span> <a href="https://www.mutopiaproject.org/" target="_blank" rel="noopener">mutopiaproject.org</a></li>
+      <li data-t="g2"></li>
+      <li data-t="g3"></li>
+      <li data-t="g4"></li>
+    </ol>
+    <p><a href="https://www.mutopiaproject.org/ftp/MozartWA/KV331/KV331_3_RondoAllaTurca/KV331_3_RondoAllaTurca.mid" data-t="example"></a></p>
+    <p class="hint" data-t="copyright"></p>
+  </details>
+</section>
+
+<section>
+  <h2 data-t="sCompat"></h2>
+  <ul>
+    <li data-t="c1"></li>
+    <li data-t="c2"></li>
+    <li data-t="c3"></li>
+    <li data-t="c4"></li>
+  </ul>
+</section>
+</main>
+
+<script>
+'use strict';
+const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const NATURAL = Object.values(SEMI);
+const freq = key => 440 * 2 ** ((key - 69) / 12);
+
+const SONGS = {
+  'We Wish You a Merry Christmas': [0.4, "D:1 G:1 G:.5 A:.5 G:.5 F#:.5 E:1 E:1 E:1 A:1 A:.5 B:.5 A:.5 G:.5 F#:1 D:1 D:1 B:1 B:.5 C':.5 B:.5 A:.5 G:1 E:1 D:.5 D:.5 E:1 A:1 F#:1 G:2 D:1 G:1 G:1 G:1 F#:2 F#:1 G:1 F#:1 E:1 D:2 A:1 B:1 A:1 G:1 D':1 D:1 D:.5 D:.5 E:1 A:1 F#:1 G:2", 3, "R:1 G C A D B E C|D|D G:2 R:1 G D E D G B C|D|D G:2"],
+  'Jingle Bells': [0.4, "B:1 B:1 B:2 B:1 B:1 B:2 B:1 D':1 G:1.5 A:.5 B:4 C':1 C':1 C':1.5 C':.5 C':1 B:1 B:1 B:.5 B:.5 B:1 A:1 A:1 B:1 A:2 D':2 B:1 B:1 B:2 B:1 B:1 B:2 B:1 D':1 G:1.5 A:.5 B:4 C':1 C':1 C':1.5 C':.5 C':1 B:1 B:1 B:.5 B:.5 D':1 D':1 C':1 A:1 G:4", 4, "G G G G C G A D G G G G C G D G:4"],
+  'Silent Night': [0.55, "G:1.5 A:.5 G:1 E:3 G:1.5 A:.5 G:1 E:3 D':2 D':1 B:3 C':2 C':1 G:3 A:2 A:1 C':1.5 B:.5 A:1 G:1.5 A:.5 G:1 E:3 A:2 A:1 C':1.5 B:.5 A:1 G:1.5 A:.5 G:1 E:3 D':2 D':1 F':1.5 D':.5 B:1 C':3 E':3 C':1 G:1 E:1 G:1.5 F:.5 D:1 C:3", 3, "C C C C G G C C F F C C F F C C G G C C C G C:3"],
+  'Joy to the World': [0.55, "C':1 B:.75 A:.25 G:1.5 F:.5 E:1 D:1 C:1.5 G:.5 A:1.5 A:.5 B:1.5 B:.5 C':1.5 C':.5 C':.5 B:.5 A:.5 G:.5 G:.75 F:.25 E:.5 C':.5 C':.5 B:.5 A:.5 G:.5 G:.75 F:.25 E:.5 E:.5 E:.5 E:.5 E:.5 E:.25 F:.25 G:1.5 F:.25 E:.25 D:.5 D:.5 D:.5 D:.25 E:.25 F:1.5 E:.25 D:.25 C:.5 C':1 A:.5 G:.75 F:.25 E:.5 F:.5 E:1 D:1 C:2", 2, "C C G C F G C C C C C C C G G F C G C"],
+};
+
+const CHORDS = { C: ['C3', 'G3'], D: ['D3', 'A3'], E: ['E3', 'B3'], F: ['F2', 'C3'], G: ['G2', 'D3'], A: ['A2', 'E3'], B: ['B2', 'F#3'] };
+
+// one token per bar: "G" = root/fifth pattern, "G:2" = held root, "C|D|D" = one chord per beat
+function bassText(chords, meter) {
+  return chords.split(' ').map(tok => {
+    if (tok.startsWith('R:')) return tok;
+    const [name, beats] = tok.split(':');
+    if (beats) return `${CHORDS[name][0]}:${beats}`;
+    if (name.includes('|')) return name.split('|').map(c => `${CHORDS[c][0]}:1`).join(' ');
+    return Array.from({ length: meter }, (_, i) => `${CHORDS[name][(meter === 3 ? i > 0 : i % 2) ? 1 : 0]}:1`).join(' ');
+  }).join(' ');
+}
+
+// Mozart K.331/3 "Rondo alla Turca" (Mutopia MIDI), as in the file (no repeats), played at quarter = 120.
+// Each note: gap,length,MIDI key in ticks (384 per quarter).
+const TURKISH_TITLE = 'Turkish March (Rondo alla Turca) - Mozart';
+const TURKISH = [
+  '0,96,71;0,96,69;0,96,68;0,96,69;0,192,72;192,96,74;0,96,72;0,96,71;0,96,72;0,192,76;192,96,77;0,96,76;0,96,75;0,96,76;0,96,83;0,96,81;0,96,80;0,96,81;0,96,83;0,96,81;0,96,80;0,96,81;0,384,84;0,192,81;0,170,84;0,10,79;1,10,81;1,192,83;0,192,81;0,192,79;0,170,81;0,10,79;1,10,81;1,192,83;0,192,81;0,192,79;0,170,81;0,10,79;1,10,81;1,192,83;0,192,81;0,192,79;0,192,78;0,384,76;0,192,76;0,192,77;0,192,79;0,192,79;0,96,81;0,96,79;0,96,77;0,96,76;0,192,74;0,192,67;0,192,76;0,192,77;0,192,79;0,192,79;0,96,81;0,96,79;0,96,77;0,96,76;0,384,74;0,192,72;0,192,74;0,192,76;0,192,76;0,96,77;0,96,76;0,96,74;0,96,72;0,192,71;0,192,64;0,192,72;0,192,74;0,192,76;0,192,76;0,96,77;0,96,76;0,96,74;0,96,72;0,384,71;0,96,71;0,96,69;0,96,68;0,96,69;0,192,72;192,96,74;0,96,72;0,96,71;0,96,72;0,192,76;192,96,77;0,96,76;0,96,75;0,96,76;0,96,83;0,96,81;0,96,80;0,96,81;0,96,83;0,96,81;0,96,80;0,96,81;0,192,84;192,192,81;0,192,83;0,192,84;0,192,83;0,192,81;0,192,80;0,192,81;0,192,76;0,192,77;0,192,74;0,384,72;0,288,71;0,48,69;0,48,71;0,384,69;0,192,81;0,192,83;0,384,85;0,192,81;0,192,83;0,192,85;0,192,83;0,192,81;0,192,80;0,192,78;0,192,80;0,192,81;0,192,83;0,192,80;0,192,76;0,192,81;0,192,83;0,384,85;0,192,81;0,192,83;0,192,85;0,192,83;0,192,81;0,192,80;0,192,78;0,192,83;0,192,80;0,192,76;0,384,81;0,96,85;0,96,86;0,96,85;0,96,83;0,96,81;0,96,83;0,96,81;0,96,80;0,96,78;0,96,81;0,96,80;0,96,78;0,96,77;0,96,78;0,96,80;0,96,77;0,96,73;0,96,75;0,96,77;0,96,73;0,96,78;0,96,77;0,96,78;0,96,80;0,96,81;0,96,80;0,96,81;0,96,83;0,96,85;0,96,84;0,96,85;0,96,84;0,96,85;0,96,86;0,96,85;0,96,83;0,96,81;0,96,83;0,96,81;0,96,80;0,96,78;0,96,81;0,96,80;0,96,78;0,96,76;0,96,78;0,96,80;0,96,76;0,96,73;0,96,75;0,96,76;0,96,73;0,96,75;0,96,76;0,96,78;0,96,75;0,96,72;0,96,73;0,96,75;0,96,72;0,384,73;0,96,76;0,96,74;0,96,73;0,96,71;0,96,69;0,96,71;0,96,73;0,96,74;0,96,76;0,96,78;0,96,80;0,96,81;0,96,81;0,96,80;0,96,78;0,96,76;0,96,76;0,96,74;0,96,73;0,96,71;0,96,69;0,96,71;0,96,73;0,96,74;0,96,76;0,96,78;0,96,80;0,96,81;0,192,82;0,192,83;0,96,76;0,96,74;0,96,73;0,96,71;0,96,69;0,96,71;0,96,73;0,96,74;0,96,76;0,96,78;0,96,80;0,96,81;0,96,81;0,96,80;0,96,78;0,96,76;0,96,76;0,96,74;0,96,73;0,96,71;0,96,73;0,96,76;0,96,69;0,96,73;0,96,71;0,96,74;0,96,68;0,96,71;0,384,69;0,96,85;0,96,86;0,96,85;0,96,83;0,96,81;0,96,83;0,96,81;0,96,80;0,96,78;0,96,81;0,96,80;0,96,78;0,96,77;0,96,78;0,96,80;0,96,77;0,96,73;0,96,75;0,96,77;0,96,73;0,96,78;0,96,77;0,96,78;0,96,80;0,96,81;0,96,80;0,96,81;0,96,83;0,96,85;0,96,84;0,96,85;0,96,84;0,96,85;0,96,84;0,96,85;0,96,82;0,96,86;0,96,85;0,96,86;0,96,85;0,96,86;0,96,85;0,96,86;0,96,85;0,96,86;0,96,85;0,96,83;0,96,81;0,96,80;0,96,81;0,96,83;0,96,80;0,96,81;0,96,83;0,96,85;0,96,78;0,96,77;0,96,78;0,96,80;0,96,77;0,384,78;0,192,81;0,192,83;0,384,85;0,192,81;0,192,83;0,192,85;0,192,83;0,192,81;0,192,80;0,192,78;0,192,80;0,192,81;0,192,83;0,192,80;0,192,76;0,192,81;0,192,83;0,384,85;0,192,81;0,192,83;0,192,85;0,192,83;0,192,81;0,192,80;0,192,78;0,192,83;0,192,80;0,192,76;0,384,81;0,96,71;0,96,69;0,96,68;0,96,69;0,192,72;192,96,74;0,96,72;0,96,71;0,96,72;0,192,76;192,96,77;0,96,76;0,96,75;0,96,76;0,96,83;0,96,81;0,96,80;0,96,81;0,96,83;0,96,81;0,96,80;0,96,81;0,384,84;0,192,81;0,170,84;0,10,79;1,10,81;1,192,83;0,192,81;0,192,79;0,170,81;0,10,79;1,10,81;1,192,83;0,192,81;0,192,79;0,170,81;0,10,79;1,10,81;1,192,83;0,192,81;0,192,79;0,192,78;0,384,76;0,192,76;0,192,77;0,192,79;0,192,79;0,96,81;0,96,79;0,96,77;0,96,76;0,192,74;0,192,67;0,192,76;0,192,77;0,192,79;0,192,79;0,96,81;0,96,79;0,96,77;0,96,76;0,384,74;0,192,72;0,192,74;0,192,76;0,192,76;0,96,77;0,96,76;0,96,74;0,96,72;0,192,71;0,192,64;0,192,72;0,192,74;0,192,76;0,192,76;0,96,77;0,96,76;0,96,74;0,96,72;0,384,71;0,96,71;0,96,69;0,96,68;0,96,69;0,192,72;192,96,74;0,96,72;0,96,71;0,96,72;0,192,76;192,96,77;0,96,76;0,96,75;0,96,76;0,96,83;0,96,81;0,96,80;0,96,81;0,96,83;0,96,81;0,96,80;0,96,81;0,192,84;192,192,81;0,192,83;0,192,84;0,192,83;0,192,81;0,192,80;0,192,81;0,192,76;0,192,77;0,192,74;0,384,72;0,288,71;0,48,69;0,48,71;0,384,69;0,96,69;0,96,81;0,96,71;0,96,83;0,96,73;0,96,85;192,96,69;0,96,81;0,96,71;0,96,83;0,96,73;0,96,85;0,96,71;0,96,83;0,96,69;0,96,81;0,96,68;0,96,80;0,96,66;0,96,78;0,96,68;0,96,80;0,96,69;0,96,81;0,96,71;0,96,83;0,96,68;0,96,80;0,96,64;0,96,76;0,96,69;0,96,81;0,96,71;0,96,83;0,96,73;0,96,85;192,96,69;0,96,81;0,96,71;0,96,83;0,96,73;0,96,85;0,96,71;0,96,83;0,96,69;0,96,81;0,96,68;0,96,80;0,96,66;0,96,78;0,96,71;0,96,83;0,96,68;0,96,80;0,96,64;0,96,76;0,351,81;0,32,69;1,384,81;0,288,85;0,96,85;0,768,85;0,768,85;0,96,86;0,96,85;0,96,83;0,96,85;0,96,86;0,96,85;0,96,83;0,96,85;0,724,86;0,43,86;1,148,85;0,43,86;1,148,85;0,43,86;1,148,85;0,43,86;1,192,85;0,576,83;0,192,88;0,768,85;0,768,85;0,96,86;0,96,85;0,96,83;0,96,85;0,96,86;0,96,85;0,96,83;0,96,85;0,724,86;0,43,86;1,724,85;0,43,85;1,148,83;0,43,85;1,148,83;0,43,85;1,148,83;0,43,85;1,192,83;0,362,81;0,10,76;1,10,81;1,288,85;0,74,85;0,10,76;1,10,81;1,746,85;0,10,76;1,10,81;1,768,85;0,96,86;0,96,85;0,96,83;0,96,85;0,96,86;0,96,85;0,96,83;0,96,85;0,724,86;0,43,86;1,148,85;0,43,86;1,148,85;0,43,86;1,148,85;0,43,86;1,192,85;0,576,83;0,192,88;0,768,85;0,768,85;0,96,86;0,96,85;0,96,83;0,96,85;0,96,86;0,96,85;0,96,83;0,96,85;0,724,86;0,43,86;1,724,85;0,43,85;1,148,83;0,43,85;1,148,83;0,43,85;1,148,83;0,43,85;1,192,83;0,576,81;0,192,85;0,576,81;0,192,88;0,576,81;0,192,85;0,192,81;0,192,85;0,192,81;0,192,88;0,384,81;0,384,81;0,384,81',
+  '384,192,57;0,192,60;0,192,60;0,192,60;0,192,57;0,192,60;0,192,60;0,192,60;0,192,57;0,192,60;0,192,57;0,192,60;0,192,57;0,192,60;0,192,60;0,192,60;0,192,52;0,192,59;0,192,59;0,192,59;0,192,52;0,192,59;0,192,59;0,192,59;0,192,52;0,192,59;0,192,47;0,192,59;0,384,52;384,192,48;0,192,60;0,192,52;0,192,64;0,384,55;384,192,48;0,192,60;0,192,52;0,192,64;0,384,55;384,192,45;0,192,57;0,192,48;0,192,60;0,384,52;384,192,45;0,192,57;0,192,48;0,192,60;0,384,52;384,192,57;0,192,60;0,192,60;0,192,60;0,192,57;0,192,60;0,192,60;0,192,60;0,192,57;0,192,60;0,192,57;0,192,60;0,192,53;0,192,57;0,192,57;0,192,57;0,192,52;0,192,57;0,192,50;0,192,53;0,192,48;0,192,52;0,192,50;0,192,53;0,192,52;0,192,52;0,192,52;0,192,52;0,351,45;384,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,38;1,10,42;1,10,45;1,192,50;0,159,50;0,10,39;1,10,42;1,10,45;1,192,51;0,159,51;0,10,40;1,10,44;1,10,47;1,192,52;0,192,52;0,192,52;0,159,52;0,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,38;1,10,42;1,10,45;1,192,50;0,159,50;0,10,40;1,10,44;1,10,47;1,192,52;0,192,52;0,384,45;384,192,54;0,192,57;0,192,57;0,192,57;0,192,56;0,192,59;0,192,59;0,192,59;0,192,54;0,192,57;0,192,57;0,192,57;0,192,53;0,192,56;0,192,56;0,192,56;0,192,54;0,192,57;0,192,57;0,192,57;0,192,56;0,192,61;0,192,61;0,192,61;0,192,56;0,192,63;0,192,63;0,192,63;0,384,61;384,192,57;0,192,61;0,192,61;0,192,61;0,192,59;0,192,62;0,192,56;0,192,62;0,192,57;0,192,61;0,192,61;0,192,61;0,192,52;0,192,56;0,192,56;0,192,56;0,192,57;0,192,61;0,192,61;0,192,61;0,192,59;0,192,62;0,192,56;0,192,62;0,192,57;0,192,54;0,192,50;0,192,52;0,192,45;0,192,57;384,192,54;0,192,57;0,192,57;0,192,57;0,192,56;0,192,59;0,192,59;0,192,59;0,192,54;0,192,57;0,192,57;0,192,57;0,192,49;0,192,56;0,192,55;0,192,54;0,192,47;0,192,54;0,192,54;0,192,54;0,192,47;0,192,56;0,192,56;0,192,56;0,192,49;0,192,54;0,192,49;0,192,56;0,351,54;384,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,38;1,10,42;1,10,45;1,192,50;0,159,50;0,10,39;1,10,42;1,10,45;1,192,51;0,159,51;0,10,40;1,10,44;1,10,47;1,192,52;0,192,52;0,192,52;0,159,52;0,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,38;1,10,42;1,10,45;1,192,50;0,159,50;0,10,40;1,10,44;1,10,47;1,192,52;0,192,52;0,384,45;384,192,57;0,192,60;0,192,60;0,192,60;0,192,57;0,192,60;0,192,60;0,192,60;0,192,57;0,192,60;0,192,57;0,192,60;0,192,57;0,192,60;0,192,60;0,192,60;0,192,52;0,192,59;0,192,59;0,192,59;0,192,52;0,192,59;0,192,59;0,192,59;0,192,52;0,192,59;0,192,47;0,192,59;0,384,52;384,192,48;0,192,60;0,192,52;0,192,64;0,384,55;384,192,48;0,192,60;0,192,52;0,192,64;0,384,55;384,192,45;0,192,57;0,192,48;0,192,60;0,384,52;384,192,45;0,192,57;0,192,48;0,192,60;0,384,52;384,192,57;0,192,60;0,192,60;0,192,60;0,192,57;0,192,60;0,192,60;0,192,60;0,192,57;0,192,60;0,192,57;0,192,60;0,192,53;0,192,57;0,192,57;0,192,57;0,192,52;0,192,57;0,192,50;0,192,53;0,192,48;0,192,52;0,192,50;0,192,53;0,192,52;0,192,52;0,192,52;0,192,52;0,351,45;384,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,38;1,10,42;1,10,45;1,192,50;0,159,50;0,10,39;1,10,42;1,10,45;1,192,51;0,159,51;0,10,40;1,10,44;1,10,47;1,192,52;0,192,52;0,192,52;0,159,52;0,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,38;1,10,42;1,10,45;1,192,50;0,159,50;0,10,40;1,10,44;1,10,47;1,192,52;0,192,52;0,351,45;0,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,38;1,10,42;1,10,45;1,192,50;0,192,50;0,192,50;0,159,50;0,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,40;1,10,44;1,10,47;1,192,52;0,192,52;0,192,52;0,159,52;0,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,38;1,10,42;1,10,45;1,192,50;0,192,50;0,192,50;0,159,50;0,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,40;1,10,44;1,10,47;1,192,52;0,192,52;0,192,52;0,192,52;0,96,57;0,96,64;0,96,61;0,96,64;0,96,57;0,96,64;0,96,61;0,96,64;0,96,57;0,96,64;0,96,61;0,96,64;0,96,57;0,96,64;0,96,61;0,96,64;0,96,57;0,96,64;0,96,61;0,96,64;0,96,57;0,96,64;0,96,61;0,96,64;0,96,57;0,96,64;0,96,61;0,96,64;0,96,57;0,96,64;0,96,61;0,96,64;0,96,57;0,96,66;0,96,62;0,96,66;0,96,57;0,96,66;0,96,62;0,96,66;0,96,57;0,96,64;0,96,61;0,96,64;0,96,57;0,96,64;0,96,61;0,96,64;0,96,52;0,96,64;0,96,56;0,96,64;0,96,52;0,96,64;0,96,56;0,63,64;0,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,38;1,10,42;1,10,45;1,192,50;0,192,50;0,192,50;0,159,50;0,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,40;1,10,44;1,10,47;1,192,52;0,192,52;0,192,52;0,159,52;0,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,192,57;0,159,57;0,10,45;1,10,49;1,10,52;1,192,57;0,159,57;0,10,45;1,10,49;1,10,52;1,192,57;0,192,57;0,384,45;0,384,45;0,384,45',
+];
+function turkish() {
+  return TURKISH.map(text => {
+    let at = 0;
+    return text.split(';').map(part => {
+      const [gap, len, key] = part.split(',').map(Number), on = at + gap;
+      at = on + len;
+      return { on: on / 768, off: at / 768, key };
+    });
+  });
+}
+
+// voice = [{on, off, key}] in seconds, one note at a time; key = MIDI number
+function parseText(text, beat) {
+  const notes = [];
+  let t = 0;
+  for (const tok of text.trim().split(/\s+/).filter(Boolean)) {
+    const m = /^(?:R|([A-G])(#?)(\d?)('*)):(\d*\.?\d+)$/i.exec(tok);
+    if (!m) throw Error('badNote|' + tok);
+    const dur = Number(m[5]) * beat;
+    if (m[1]) {
+      const key = 12 * (Number(m[3] || 4) + m[4].length + 1) + SEMI[m[1].toUpperCase()] + (m[2] ? 1 : 0);
+      notes.push({ on: t, off: t + dur, key });
+    }
+    t += dur;
+  }
+  return notes;
+}
+
+function parseMidi(buf) {
+  const d = new Uint8Array(buf), view = new DataView(buf);
+  const tag = p => String.fromCharCode(...d.slice(p, p + 4));
+  if (d.length < 14 || tag(0) !== 'MThd') throw Error('notMidi');
+  const div = view.getUint16(12);
+  if (div & 0x8000) throw Error('smpte');
+  const tracks = [], tempos = [];
+  let pos = 8 + view.getUint32(4), i = 0;
+  const varlen = () => { let v = 0, b; do { b = d[i++]; v = v * 128 + (b & 127); } while (b & 128); return v; };
+  while (pos + 8 <= d.length) {
+    const end = Math.min(d.length, pos + 8 + view.getUint32(pos + 4));
+    if (tag(pos) === 'MTrk') {
+      const on = new Map(), notes = [];
+      let tick = 0, status = 0;
+      i = pos + 8;
+      while (i < end) {
+        tick += varlen();
+        if (d[i] & 128) status = d[i++];
+        if (status === 0xff) {
+          const type = d[i++], n = varlen();
+          if (type === 0x51) tempos.push([tick, d[i] * 65536 + d[i + 1] * 256 + d[i + 2]]);
+          i += n;
+        } else if (status === 0xf0 || status === 0xf7) {
+          const n = varlen();
+          i += n;
+        } else {
+          const kind = status & 0xf0, ch = status & 15, key = d[i], id = ch * 128 + key;
+          i += kind === 0xc0 || kind === 0xd0 ? 1 : 2;
+          if (ch === 9) continue; // drums
+          if (kind === 0x90 && d[i - 1]) on.set(id, tick);
+          else if ((kind === 0x80 || kind === 0x90) && on.has(id)) {
+            notes.push({ start: on.get(id), stop: tick, key });
+            on.delete(id);
+          }
+        }
+      }
+      if (notes.length) tracks.push(notes);
+    }
+    pos = end;
+  }
+  if (!tracks.length) throw Error('emptyMidi');
+  tempos.sort((a, b) => a[0] - b[0]);
+  const seconds = tick => {
+    let t = 0, last = 0, us = 500000;
+    for (const [at, next] of tempos) {
+      if (at >= tick) break;
+      t += (at - last) * us / div / 1e6;
+      last = at; us = next;
+    }
+    return t + (tick - last) * us / div / 1e6;
+  };
+  // one note at a time: highest of each chord for the melody, lowest for the bass
+  const line = (notes, better) => {
+    const best = new Map();
+    for (const n of notes) if (!best.has(n.start) || better(n.key, best.get(n.start).key)) best.set(n.start, n);
+    const list = [...best.values()].sort((a, b) => a.start - b.start);
+    return list.map((n, k) => ({
+      on: seconds(n.start),
+      off: seconds(k + 1 < list.length ? Math.min(n.stop, list[k + 1].start) : n.stop),
+      key: n.key,
+    }));
+  };
+  return [line(tracks[0], (a, b) => a > b), tracks[1] ? line(tracks[1], (a, b) => a < b) : []];
+}
+
+const header = o => [...(o.home === false ? [] : ['G28 X Y']), 'G90', `G0 X${o.w / 2} Y${o.h / 2} F6000`];
+const footer = o => (o.home === false ? [] : ['M84']);
+
+// speed (mm/s) = Hz / full steps per mm. Two voices: CoreXY motors run at vx+vy and vx-vy.
+function moveGcode(voices, o, core) {
+  const two = voices.length === 2;
+  const alongY = !two && o.axis === 'y';
+  const half = (two ? Math.min(o.w, o.h) : alongY ? o.h : o.w) / 2 - 20;
+  const cut = voices.map(v => v.map(n => ({ ...n, off: n.off - Math.min(0.015, (n.off - n.on) * 0.2) })));
+  const times = [...new Set([0, ...cut.flat().flatMap(n => [n.on, n.off])])].sort((a, b) => a - b);
+  const out = [...header(o), ...(o.accel ? [`M204 S${o.accel}`] : []), 'M400', 'G4 P500'];
+  const idx = cut.map(() => 0), pos = [0, 0], sign = [1, 1]; // pos = offset from the bed centre
+  for (let k = 0; k + 1 < times.length; k++) {
+    const t0 = times[k], dur = times[k + 1] - t0, mid = t0 + dur / 2;
+    const speed = cut.map((v, m) => {
+      while (idx[m] < v.length && v[idx[m]].off <= mid) idx[m]++;
+      const n = v[idx[m]];
+      return n && n.on <= mid ? freq(n.key) / o.spm : 0;
+    });
+    if (!speed.some(Boolean)) { out.push(`G4 P${Math.max(1, Math.round(dur * 1000))}`); continue; }
+    const parts = Math.ceil(Math.max(...speed) * dur / half);
+    for (let p = 0; p < parts; p++) {
+      speed.forEach((s, m) => {
+        const dist = s * dur / parts;
+        if (Math.abs(pos[m] + sign[m] * dist) > half) sign[m] = -sign[m];
+        pos[m] += sign[m] * dist;
+      });
+      // bed slinger: each voice is simply its own axis
+      const x = two && core ? (pos[0] + pos[1]) / 2 : alongY ? 0 : pos[0];
+      const y = !two ? (alongY ? pos[0] : 0) : core ? (pos[0] - pos[1]) / 2 : pos[1];
+      const feed = (two ? Math.hypot(speed[0], speed[1]) / (core ? Math.SQRT2 : 1) : speed[0]) * 60;
+      out.push(`G1 X${(o.w / 2 + x).toFixed(3)} Y${(o.h / 2 + y).toFixed(3)} F${feed.toFixed(0)}`);
+    }
+  }
+  out.push('M400', ...footer(o));
+  return { gcode: out.join('\n') + '\n', altered: 0 };
+}
+
+// MUSIC M=1..7 (C..B) H=0..2 (from C3) T=ms: naturals only, so pick the transposition with fewest sharps
+function musicGcode(notes, o) {
+  let shift = 0, cost = Infinity;
+  for (let s = -36; s <= 36; s++) {
+    const c = notes.reduce((sum, n) => {
+      const k = n.key + s;
+      return sum + (NATURAL.includes(k % 12) ? 0 : 1000) + (k < 48 || k > 83 ? 1000 : 0);
+    }, Math.abs(s));
+    if (c < cost) { cost = c; shift = s; }
+  }
+  let altered = 0;
+  const keys = notes.map(n => {
+    let k = n.key + shift;
+    while (k < 48) k += 12;
+    while (k > 83) k -= 12;
+    if (!NATURAL.includes(k % 12)) { k--; altered++; }
+    return k;
+  });
+  const REST = 250; // "G4 + M400" stalls the host about this long
+  // MUSIC vibrates in place, so without homing there is no reason to move at all
+  const out = [...(o.home === false ? [] : header(o)), 'M400', 'SOUND_ON', 'G4 P500', 'M400'];
+  notes.forEach((n, i) => {
+    let ms = Math.round((n.off - n.on) * 1000);
+    const next = notes[i + 1];
+    const gap = next ? Math.round((next.on - n.off) * 1000) : 0;
+    const rest = next && (gap >= 200 || keys[i + 1] === keys[i]);
+    if (rest) ms = Math.max(ms + gap - Math.max(gap, REST), 100);
+    for (; ms > 0; ms -= 1000) {
+      out.push(`MUSIC M=${NATURAL.indexOf(keys[i] % 12) + 1} H=${Math.floor(keys[i] / 12) - 4} T=${Math.min(ms, 1000)}`);
+    }
+    if (rest) out.push(`G4 P${Math.max(1, gap - REST)}`, 'M400');
+  });
+  out.push(...footer(o));
+  return { gcode: out.join('\n') + '\n', altered };
+}
+
+// Bambu M1006: A/C/E = MIDI note of voice 1..3 (0 = rest), B/D/F = length in 10 ms, L/M/N = volume.
+// Format from github.com/sandopolo928/bambu-midi-gcode; motors sound in place, no homing.
+function bambuGcode(melody, bass) {
+  const voices = [melody, bass].map(v => v.map(n => {
+    let key = n.key;
+    while (key < 45) key += 12; // usable motor range
+    while (key > 84) key -= 12;
+    return { key, on: Math.round(n.on * 100), off: Math.round((n.off - Math.min(0.015, (n.off - n.on) * 0.2)) * 100) };
+  }));
+  const times = [...new Set([0, ...voices.flat().flatMap(n => [n.on, n.off])])].sort((a, b) => a - b);
+  const out = ['M17', 'M400 S1', 'M1006 S1'];
+  for (let k = 0; k + 1 < times.length; k++) {
+    const [a, c] = voices.map(v => v.find(n => n.on <= times[k] && times[k] < n.off));
+    for (let left = times[k + 1] - times[k]; left > 0; left -= 100) {
+      const d = Math.min(left, 100);
+      out.push(`M1006 A${a ? a.key : 0} B${d} L${a ? 60 : 0} C${c ? c.key : 0} D${d} M${c ? 50 : 0} E0 F${d} N0`);
+    }
+  }
+  out.push('M1006 W');
+  return { gcode: out.join('\n') + '\n', altered: 0 };
+}
+
+function build(mode, melody, bass, o) {
+  if (!melody.length) throw Error('noNotes');
+  if (mode === 'bambu') return bambuGcode(melody, bass);
+  if (!(o.w >= 100 && o.h >= 100)) throw Error('smallBed');
+  if (!(o.spm > 0 && (o.accel == null || o.accel > 0))) throw Error('badNumber');
+  if (mode === 'music') return musicGcode(melody, o);
+  return moveGcode(mode === 'move2' && bass.length ? [melody, bass] : [melody], o, o.core);
+}
+
+const TEXT = {
+  vi: {
+    title: '3D Printer Music', sub: 'Biến motor máy in thành nhạc cụ: tạo G-code từ nốt nhạc hoặc file MIDI.',
+    warn: 'File không điều khiển trục Z; mặc định chỉ home X và Y. Trước khi chạy: dọn sạch bàn in và đảm bảo đầu in đang cách bàn, nếu không nó sẽ cà lên bàn. Bạn tự chịu rủi ro khi chạy trên máy của mình.',
+    sPrinter: 'Máy in', printer: 'Kiểu máy', custom: 'Máy khác (tự nhập)', slinger: 'Bàn chạy (bed slinger)',
+    bedX: 'Bàn X (mm)', bedY: 'Bàn Y (mm)', spm: 'Bước đầy / mm', accel: 'Gia tốc (mm/s²)',
+    accelHint: 'Gia tốc để trống thì dùng giá trị đang có trên máy. Nếu nhập, giá trị này giữ lại đến khi khởi động lại máy. Bước đầy/mm: puli 20 răng, motor 1,8° là 5; nghe lệch tông thì chỉnh ô này.',
+    sMusic: 'Bản nhạc', mode: 'Chế độ', move2: 'Di chuyển động cơ, 2 bè', move1: 'Di chuyển động cơ, 1 bè', music: 'Motor sound (lệnh MUSIC)',
+    hmove2: 'Mỗi motor chơi một bè. Chọn đúng kiểu máy ở trên, chọn sai thì hai bè bị trộn.',
+    hmove1: 'Chỉ chơi giai điệu, trên trục X hoặc Y. Dùng được cho hầu hết máy. Máy bàn chạy chọn Y thì bàn in chuyển động.',
+    hmusic: 'Chỉ cho máy Creality có module motor_music. Chơi 1 bè, không có nốt thăng.',
+    song: 'Bài có sẵn', midi: 'Hoặc mở file MIDI (.mid)', mel: 'Giai điệu', bass: 'Bè trầm',
+    noteHint: 'Cú pháp nốt:phách, ví dụ C4:1 F#4:0.5 R:1 (R là lặng).', beat: 'Giây mỗi phách', speed: 'Tốc độ (%)', home: 'Tự home X, Y trước khi chơi (G28 X Y)', homeHint: 'Nếu tắt: bạn phải tự home X, Y trên máy trước. Máy chưa home có thể báo lỗi hoặc đâm vào khung. File cũng không tắt motor khi kết thúc.', axis: 'Trục di chuyển',
+    sOut: 'Xuất file', download: 'Tải file G-code', send: 'Gửi lên máy in', host: 'Địa chỉ máy in (Fluidd / Mainsail)',
+    hostHint: 'Chỉ dùng cho máy chạy Klipper cho phép truy cập trong mạng nội bộ. Máy khác: tải file rồi chép ra thẻ SD hoặc USB.',
+    guide: 'Cách tải file MIDI', g1: 'Vào kho nhạc miễn phí, ví dụ Mutopia:',
+    g2: 'Tìm tên bài hoặc nhạc sĩ, mở trang của bản nhạc.', g3: 'Bấm liên kết file .mid để tải về máy.',
+    g4: 'Quay lại đây, bấm chọn file ở ô "mở file MIDI". Track đầu là giai điệu, track thứ hai là bè trầm.',
+    example: 'Tải ví dụ: Rondo alla Turca (Mozart). Đặt tốc độ 200%.',
+    copyright: 'Chỉ dùng và chia sẻ bản nhạc mà bạn có quyền sử dụng.',
+    badNote: 'Không hiểu nốt', notMidi: 'Không phải file MIDI', smpte: 'Kiểu thời gian SMPTE chưa hỗ trợ', emptyMidi: 'File MIDI không có nốt nào',
+    noNotes: 'Chưa có nốt nào', smallBed: 'Bàn in phải từ 100 mm mỗi cạnh', badNumber: 'Gia tốc và bước/mm phải lớn hơn 0',
+    badTempo: 'Tốc độ và giây mỗi phách phải lớn hơn 0', noHost: 'Nhập địa chỉ máy in trước', noConnect: 'Không kết nối được tới',
+    saved: 'Đã tải về (chưa gửi lên máy in):', sending: 'Đang gửi...', sent: 'Đã gửi, mở Fluidd kiểm tra file đã có chưa:',
+    sRoll: 'Xem trước bản nhạc', sCompat: 'Máy nào dùng được?',
+    disclaimer: 'MIỄN TRỪ TRÁCH NHIỆM: công cụ được cung cấp nguyên trạng, không bảo hành. Tác giả không chịu trách nhiệm về bất kỳ hư hỏng máy in, chấn thương hay thiệt hại nào khi sử dụng, kể cả do cài đặt sai (chọn sai máy, cỡ bàn, bước/mm, gia tốc, chế độ, hoặc dán G-code sai chỗ). Kiểm tra kỹ các thông số trước khi chạy.',
+    c1: 'Klipper có Fluidd/Mainsail (kể cả Creality đã root): tải file hoặc gửi thẳng lên máy.',
+    c2: 'Creality, Prusa, Elegoo, Anycubic dùng firmware hãng, không root: tải file rồi chép ra USB hoặc thẻ SD. Motor sound (MUSIC): mới xác nhận K1 Max đã root có lệnh này, chưa nghe thử.',
+    c3: 'Bambu Lab: dùng chế độ M1006, dán vào Machine start G-code. Chúng tôi chưa thử trên máy thật.',
+    c4: 'Máy resin: app chưa hỗ trợ. Motor Z có thể phát tiếng, nhưng mỗi hãng dùng định dạng file riêng và sai hành trình có thể làm vỡ màn LCD.',
+    bambu: 'Bambu Lab (lệnh M1006)', hbambu: 'Motor kêu tại chỗ, không homing, đủ nốt thăng, 2 bè. Xem mục hướng dẫn cho Bambu bên dưới.',
+    play: '▶ Nghe thử', stop: '■ Dừng', playHint: 'Âm nghe thử do máy tính tạo ra, tiếng motor thật sẽ khác.',
+    copy: 'Sao chép mã', copied: 'Đã sao chép mã vào bộ nhớ tạm.', noCopy: 'Trình duyệt không cho sao chép, hãy tải file rồi mở bằng Notepad.',
+    noBambuSend: 'Bambu không nhận file qua nút này. Làm theo mục hướng dẫn cho Bambu.',
+    bambuGuide: 'Cách dùng cho Bambu Lab', b1: 'Chọn máy Bambu, chọn bài, bấm "Sao chép mã".',
+    b2: 'Trong Bambu Studio: cài đặt máy in → Machine G-code → Machine start G-code.',
+    b3: 'Thay đoạn nằm giữa hai dòng ";=====printer start sound=====" bằng mã vừa chép, giữ nguyên hai dòng đó.',
+    b4: 'Lưu thành một cấu hình máy MỚI (đừng ghi đè bản gốc), slice một vật nhỏ rồi in.',
+    bambuNote: 'Định dạng lấy từ dự án cộng đồng, thử trên P2S và A1 mini. Bambu không công bố lệnh này; các đời khác và firmware mới chưa được kiểm chứng. Bài dài làm thời gian bắt đầu in lâu hơn.',
+    altered: 'nốt thăng bị hạ nửa cung.', restart: 'Gia tốc đã đặt sẽ giữ đến khi khởi động lại máy.',
+  },
+  en: {
+    title: '3D Printer Music', sub: 'Turn your printer motors into an instrument: make G-code from notes or a MIDI file.',
+    warn: 'The file never moves Z; by default it homes X and Y only. Before running: clear the bed and make sure the nozzle is above it, or it will scrape the bed. Run it at your own risk.',
+    sPrinter: 'Printer', printer: 'Printer type', custom: 'Other (enter values)', slinger: 'Bed slinger',
+    bedX: 'Bed X (mm)', bedY: 'Bed Y (mm)', spm: 'Full steps / mm', accel: 'Acceleration (mm/s²)',
+    accelHint: 'Leave acceleration empty to keep what the printer is using. If set, it stays until you restart the printer. Full steps/mm: 20T pulley with a 1.8° motor is 5; change it if the song sounds off-key.',
+    sMusic: 'Music', mode: 'Mode', move2: 'Motor moves, 2 voices', move1: 'Motor moves, 1 voice', music: 'Motor sound (MUSIC command)',
+    hmove2: 'Each motor plays one voice. Pick the right printer type above, or the voices get mixed.',
+    hmove1: 'Plays the melody only, on X or Y. Works on most printers. On a bed slinger, Y moves the bed.',
+    hmusic: 'Only for Creality printers with the motor_music module. One voice, no sharps.',
+    song: 'Built-in song', midi: 'Or open a MIDI file (.mid)', mel: 'Melody', bass: 'Bass',
+    noteHint: 'Format note:beats, e.g. C4:1 F#4:0.5 R:1 (R is a rest).', beat: 'Seconds per beat', speed: 'Speed (%)', home: 'Home X and Y before playing (G28 X Y)', homeHint: 'If off, you must home X and Y on the printer first. An unhomed printer may report an error or crash into the frame. The file also leaves the motors on at the end.', axis: 'Axis to move',
+    sOut: 'Export', download: 'Download G-code', send: 'Send to printer', host: 'Printer address (Fluidd / Mainsail)',
+    hostHint: 'For Klipper printers that allow access from your local network. Otherwise download the file and use an SD card or USB stick.',
+    guide: 'How to get a MIDI file', g1: 'Open a free sheet music library, for example Mutopia:',
+    g2: 'Search for a title or composer and open the piece.', g3: 'Click the .mid link to download it.',
+    g4: 'Come back here and choose the file under "open a MIDI file". The first track is the melody, the second the bass.',
+    example: 'Example download: Rondo alla Turca (Mozart). Set speed to 200%.',
+    copyright: 'Only use and share music you have the right to use.',
+    badNote: 'Unknown note', notMidi: 'Not a MIDI file', smpte: 'SMPTE timing is not supported', emptyMidi: 'The MIDI file has no notes',
+    noNotes: 'No notes yet', smallBed: 'The bed must be at least 100 mm on each side', badNumber: 'Acceleration and steps/mm must be above 0',
+    badTempo: 'Speed and seconds per beat must be above 0', noHost: 'Enter the printer address first', noConnect: 'Cannot connect to',
+    saved: 'Downloaded (not sent to the printer):', sending: 'Sending...', sent: 'Sent. Check in Fluidd that the file is there:',
+    sRoll: 'Song preview', sCompat: 'Which printers work?',
+    disclaimer: 'DISCLAIMER: this tool is provided as is, with no warranty. The author is not liable for any printer damage, injury or loss caused by using it, including from wrong setup (wrong printer, bed size, steps/mm, acceleration, mode, or G-code pasted in the wrong place). Check every setting before running.',
+    c1: 'Klipper with Fluidd/Mainsail (including rooted Creality): download the file or send it straight to the printer.',
+    c2: 'Creality, Prusa, Elegoo, Anycubic on stock firmware, not rooted: download the file and use a USB stick or SD card. Motor sound (MUSIC): the command is confirmed to exist on a rooted K1 Max, but playback is untested.',
+    c3: 'Bambu Lab: use the M1006 mode and paste it into Machine start G-code. We have not tested it on real hardware.',
+    c4: 'Resin printers: not supported yet. The Z motor can make sound, but each brand uses its own file format and a wrong move can crack the LCD screen.',
+    bambu: 'Bambu Lab (M1006 command)', hbambu: 'Motors sound in place, no homing, all sharps, 2 voices. See the Bambu guide below.',
+    play: '▶ Play preview', stop: '■ Stop', playHint: 'The preview is synthesized by your computer; real motors sound different.',
+    copy: 'Copy code', copied: 'Code copied to the clipboard.', noCopy: 'The browser blocked copying. Download the file and open it in a text editor.',
+    noBambuSend: 'Bambu printers do not accept files through this button. Follow the Bambu guide.',
+    bambuGuide: 'How to use it on Bambu Lab', b1: 'Pick your Bambu printer and a song, then press "Copy code".',
+    b2: 'In Bambu Studio: printer settings → Machine G-code → Machine start G-code.',
+    b3: 'Replace what is between the two ";=====printer start sound=====" lines with the copied code, keeping those lines.',
+    b4: 'Save it as a NEW printer preset (do not overwrite the stock one), slice a small object and print.',
+    bambuNote: 'The format comes from community projects tested on P2S and A1 mini. Bambu does not document this command; other models and newer firmware are unverified. Long songs delay the start of the print.',
+    altered: 'sharp notes were lowered a semitone.', restart: 'The acceleration stays until you restart the printer.',
+  },
+};
+
+// [name, bed X, bed Y, full steps per mm]
+const PRINTERS = {
+  bambu: [['Bambu A1 mini', 180, 180, 5], ['Bambu A1', 256, 256, 5], ['Bambu P1P / P1S / P2S', 256, 256, 5], ['Bambu X1 / X1C', 256, 256, 5], ['Bambu H2D / H2S', 325, 320, 5]],
+  corexy: [['Creality K1 Max', 300, 300, 5], ['Creality K1 / K1C / K1 SE', 220, 220, 5], ['Creality K2', 260, 260, 5],
+    ['Creality K2 Plus', 350, 350, 5], ['Qidi X-Plus 3', 280, 280, 5], ['Sovol SV08', 350, 350, 5], ['Flashforge Adventurer 5M', 220, 220, 5], ['Anycubic Kobra S1', 250, 250, 5], ['Elegoo Centauri Carbon', 256, 256, 5], ['Voron 2.4 (350)', 350, 350, 5], ['custom', 220, 220, 5]],
+  slinger: [['Creality Ender-3 / Pro / V2', 220, 220, 5], ['Creality Ender-3 V3 SE / KE', 220, 220, 5], ['Creality Ender-3 V3 Plus', 300, 300, 5],
+    ['Prusa MK3S+', 250, 210, 6.25], ['Elegoo Neptune 4', 225, 225, 5], ['Anycubic Kobra 2', 220, 220, 5], ['Sovol SV06', 220, 220, 5], ['Artillery Sidewinder X', 300, 300, 5], ['custom', 220, 220, 5]],
+};
+
+if (typeof document !== 'undefined') {
+  const $ = id => document.getElementById(id);
+  let lang = /^vi/i.test((typeof navigator !== 'undefined' && navigator.language) || 'vi') ? 'vi' : 'en';
+  let midi = null, name = 'music', audio = null;
+  const t = key => TEXT[lang][key];
+  const tell = e => { const [key, arg] = e.message.split('|'); $('msg').textContent = [t(key) || key, arg].filter(Boolean).join(' '); };
+  const printer = () => { const [kind, i] = $('printer').value.split(':'); return { kind, p: PRINTERS[kind][i] }; };
+
+  const translate = () => {
+    document.documentElement.lang = lang;
+    document.title = t('title');
+    for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
+    $('lang').checked = lang === 'en';
+    const keep = $('printer').value || 'corexy:0';
+    $('printer').textContent = '';
+    for (const kind in PRINTERS) {
+      const group = document.createElement('optgroup');
+      group.label = { corexy: 'CoreXY', slinger: t('slinger'), bambu: 'Bambu Lab' }[kind];
+      PRINTERS[kind].forEach((p, i) => group.append(new Option(p[0] === 'custom' ? t('custom') : p[0], `${kind}:${i}`)));
+      $('printer').append(group);
+    }
+    $('printer').value = keep;
+    $('modeHint').textContent = t('h' + $('mode').value);
+    $('play').textContent = t(audio ? 'stop' : 'play');
+    $('msg').textContent = '';
+  };
+  // Bambu printers only take M1006; everyone else never does
+  const fitMode = () => {
+    const bambu = printer().kind === 'bambu';
+    for (const o of $('mode').options || []) o.disabled = (o.value === 'bambu') !== bambu;
+    if (($('mode').value === 'bambu') !== bambu) $('mode').value = bambu ? 'bambu' : 'move2';
+    $('modeHint').textContent = t('h' + $('mode').value);
+  };
+  const showAxis = () => { $('axisBox').hidden = $('mode').value !== 'move1'; };
+  const setPrinter = () => { const [, w, h, spm] = printer().p; $('w').value = w; $('h').value = h; $('spm').value = spm; fitMode(); showAxis(); $('homeBox').hidden = printer().kind === 'bambu'; };
+  const showVoices = (voices, beat) => {
+    midi = voices;
+    $('mel').value = asText(voices[0], beat);
+    $('bass').value = asText(voices[1], beat);
+    $('mel').readOnly = $('bass').readOnly = true;
+  };
+  const pick = () => {
+    if ($('song').value === TURKISH_TITLE) {
+      name = 'Turkish_March'; $('midi').value = ''; $('beat').value = 0.5;
+      return showVoices(turkish(), 0.5);
+    }
+    const [beat, text, meter, chords] = SONGS[$('song').value];
+    midi = null; name = $('song').value;
+    $('midi').value = ''; $('beat').value = beat; $('mel').value = text; $('bass').value = bassText(chords, meter);
+    $('mel').readOnly = $('bass').readOnly = false;
+  };
+  // MIDI notes as text, for display only: the G-code uses the exact MIDI timing
+  const asText = (voice, beat) => {
+    const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    let at = 0;
+    return voice.map(n => {
+      const rest = n.on - at > 0.02 ? `R:${+((n.on - at) / beat).toFixed(2)} ` : '';
+      at = n.off;
+      return `${rest}${NAMES[n.key % 12]}${Math.floor(n.key / 12) - 1}:${+((n.off - n.on) / beat).toFixed(2)}`;
+    }).join(' ');
+  };
+
+  for (const title of [TURKISH_TITLE, ...Object.keys(SONGS)]) $('song').add(new Option(title));
+  translate();
+  setPrinter();
+  pick();
+  $('lang').onchange = () => { lang = $('lang').checked ? 'en' : 'vi'; translate(); };
+  // remember the printer address; storage can be blocked, then it just is not kept
+  try { $('host').value = localStorage.getItem('printerHost') || ''; } catch {}
+  $('host').oninput = () => { try { localStorage.setItem('printerHost', $('host').value); } catch {} };
+  $('printer').onchange = setPrinter;
+  $('mode').onchange = () => { $('modeHint').textContent = t('h' + $('mode').value); showAxis(); };
+  $('song').onchange = () => { stop(); pick(); };
+  $('midi').onchange = async () => {
+    stop();
+    const file = $('midi').files[0];
+    if (!file) return pick();
+    try {
+      const voices = parseMidi(await file.arrayBuffer());
+      name = file.name.replace(/\.[^.]*$/, '');
+      const beat = Number($('beat').value) || 0.5;
+      showVoices(voices, beat);
+      $('msg').textContent = '';
+    } catch (e) { pick(); tell(e); }
+  };
+
+  const score = () => {
+    const k = 100 / Number($('speed').value), beat = Number($('beat').value);
+    if (!(k > 0 && k < Infinity && beat > 0)) throw Error('badTempo');
+    return midi
+      ? midi.map(v => v.map(n => ({ key: n.key, on: n.on * k, off: n.off * k })))
+      : [parseText($('mel').value, beat * k), parseText($('bass').value, beat * k)];
+  };
+  const stop = () => {
+    if (audio) audio.close();
+    audio = null; window.playhead = null;
+    $('play').textContent = t('play');
+  };
+  $('play').onclick = () => {
+    if (audio) return stop();
+    try {
+      const voices = score(), notes = voices.flat();
+      if (!notes.length) throw Error('noNotes');
+      const ctx = audio = new AudioContext(), start = ctx.currentTime + 0.1, end = Math.max(...notes.map(n => n.off));
+      voices.forEach((v, i) => v.forEach(n => {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = i ? 'triangle' : 'square';
+        osc.frequency.value = freq(n.key);
+        gain.gain.value = i ? 0.12 : 0.05;
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(start + n.on);
+        osc.stop(start + Math.max(n.on + 0.02, n.off - 0.015));
+      }));
+      window.playhead = () => (ctx.currentTime - start) / end; // read by the piano roll
+      $('play').textContent = t('stop');
+      const timer = setInterval(() => {
+        if (audio !== ctx) return clearInterval(timer);
+        if (ctx.currentTime > start + end) { clearInterval(timer); stop(); }
+      }, 200);
+    } catch (e) { tell(e); }
+  };
+  $('copy').onclick = async () => {
+    try {
+      const { gcode, info } = make();
+      await navigator.clipboard.writeText(gcode).catch(() => { throw Error('noCopy'); });
+      $('msg').textContent = `${t('copied')} ${info}`;
+    } catch (e) { tell(e); }
+  };
+  const make = () => {
+    const [mel, bass] = score();
+    const mode = $('mode').value, accel = $('accel').value.trim();
+    const { gcode, altered } = build(mode, mel, bass, {
+      w: Number($('w').value), h: Number($('h').value), spm: Number($('spm').value),
+      accel: accel ? Number(accel) : null, core: printer().kind === 'corexy', axis: $('axis').value, home: $('home').checked,
+    });
+    const info = [altered ? `${altered} ${t('altered')}` : '', accel && mode !== 'music' && mode !== 'bambu' ? t('restart') : ''].join(' ');
+    return { gcode, info, file: `${name.replace(/\s+/g, '_')}_${mode}.gcode` };
+  };
+  $('go').onclick = () => {
+    try {
+      const { gcode, file, info } = make();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([gcode]));
+      a.download = file;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      $('msg').textContent = `${t('saved')} ${file}. ${info}`;
+    } catch (e) { tell(e); }
+  };
+  $('send').onclick = async () => {
+    try {
+      if (printer().kind === 'bambu') throw Error('noBambuSend');
+      const host = $('host').value.trim().replace(/^https?:\/\//, '').split(/[/?#]/)[0];
+      if (!host) throw Error('noHost');
+      const { gcode, file, info } = make();
+      const form = new FormData();
+      form.append('root', 'gcodes');
+      form.append('file', new Blob([gcode]), file);
+      $('msg').textContent = t('sending');
+      // no-cors: the printer accepts the upload but the page may not read the reply
+      await fetch(`http://${host}/server/files/upload`, { method: 'POST', body: form, mode: 'no-cors' })
+        .catch(() => { throw Error('noConnect|' + host); });
+      $('msg').textContent = `${t('sent')} ${file}. ${info}`;
+    } catch (e) { tell(e); }
+  };
+}
+</script>
+<script>
+'use strict';
+{
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const bg = document.getElementById('bg'), roll = document.getElementById('roll');
+  const fit = c => {
+    const r = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+    if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); }
+    const g = c.getContext('2d');
+    g.setTransform(r, 0, 0, r, 0, 0);
+    return [g, w, h];
+  };
+  let cache = '', voices = [[], []];
+  const read = () => {
+    const mel = document.getElementById('mel').value, bass = document.getElementById('bass').value;
+    if (mel + '|' + bass === cache) return;
+    cache = mel + '|' + bass;
+    voices = [mel, bass].map(v => { try { return parseText(v, 1); } catch { return []; } });
+  };
+  const draw = ms => {
+    const t = still ? 0 : ms / 1000;
+    let [g, w, h] = fit(bg);
+    g.clearRect(0, 0, w, h);
+    ['#00f0ff', '#ff2bd6', '#b6ff3b'].forEach((color, i) => {
+      g.beginPath();
+      for (let x = 0; x <= w; x += 8) {
+        const y = h * (0.25 + i * 0.27) + Math.sin(x / (90 + i * 35) + t * (0.8 + i * 0.3)) * 38 * Math.sin(x / 310 + t * 0.4);
+        x ? g.lineTo(x, y) : g.moveTo(x, y);
+      }
+      g.strokeStyle = color; g.globalAlpha = 0.28; g.lineWidth = 1.5; g.shadowColor = color; g.shadowBlur = 16; g.stroke();
+    });
+    g.globalAlpha = 1; g.shadowBlur = 0;
+
+    read();
+    [g, w, h] = fit(roll);
+    g.clearRect(0, 0, w, h);
+    const all = voices.flat();
+    if (all.length) {
+      const end = Math.max(...all.map(n => n.off)), low = Math.min(...all.map(n => n.key)), high = Math.max(...all.map(n => n.key));
+      const at = window.playhead ? window.playhead() : -1, now = at * end, row = (h - 20) / (high - low + 1);
+      voices.forEach((v, i) => v.forEach(n => {
+        const on = n.on <= now && now < n.off;
+        g.fillStyle = g.shadowColor = on ? '#b6ff3b' : i ? '#ff2bd6' : '#00f0ff';
+        g.shadowBlur = on ? 18 : 6;
+        g.fillRect(8 + n.on / end * (w - 16), 10 + (high - n.key) * row, Math.max(2, (n.off - n.on) / end * (w - 16) - 1.5), Math.max(3, row - 1));
+      }));
+      if (at >= 0 && at <= 1) { g.fillStyle = g.shadowColor = '#fff'; g.shadowBlur = 10; g.fillRect(8 + now / end * (w - 16), 4, 1.5, h - 8); }
+      g.shadowBlur = 0;
+    }
+    if (!still) requestAnimationFrame(draw);
+  };
+  requestAnimationFrame(draw);
+  if (still) for (const type of ['input', 'change', 'resize']) addEventListener(type, () => requestAnimationFrame(draw));
+}
+</script>
+</html>
