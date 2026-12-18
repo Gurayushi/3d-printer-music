@@ -48,6 +48,27 @@
   li { margin-top: 6px; }
   a { color: var(--pink); }
   @media (prefers-reduced-motion: reduce) { h1 { animation: none; } button, section { transition: none; } }
+  /* drop-downs: neon arrow everywhere; Chromium 135+ also styles the open list */
+  select { appearance: none; cursor: pointer; padding-right: 40px; text-overflow: ellipsis;
+    background: #05060c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%2300f0ff' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center; }
+  select:hover { border-color: var(--cyan); }
+  option, optgroup { background: #0a0c16; color: var(--text); }
+  @supports (appearance: base-select) {
+    select, ::picker(select) { appearance: base-select; }
+    select { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding-right: 14px; background-image: none; }
+    select::picker-icon { content: ""; width: 9px; height: 9px; border: solid var(--cyan); border-width: 0 2px 2px 0; filter: drop-shadow(0 0 4px var(--cyan)); transform: translateY(-2px) rotate(45deg); transition: transform .2s; }
+    select:open { border-color: var(--pink); box-shadow: 0 0 18px rgba(255, 43, 214, .4); }
+    select:open::picker-icon { border-color: var(--pink); transform: translateY(2px) rotate(225deg); }
+    ::picker(select) { background: #0a0c16; border: 1px solid var(--pink); border-radius: 12px; padding: 6px; margin-block: 6px; max-height: min(340px, 60vh); min-width: anchor-size(width); overflow-y: auto;
+      box-shadow: 0 0 24px rgba(255, 43, 214, .35), 0 14px 40px #000; scrollbar-color: var(--pink) transparent; }
+    option { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 8px; background: transparent; cursor: pointer; outline: none; }
+    option::checkmark { order: 1; margin-left: auto; color: var(--lime); }
+    option:hover, option:focus-visible { background: rgba(0, 240, 255, .14); color: var(--cyan); }
+    option:checked { background: linear-gradient(90deg, rgba(0, 240, 255, .2), rgba(255, 43, 214, .2)); font-weight: 700; }
+    option:disabled { opacity: .35; cursor: not-allowed; }
+    optgroup { background: transparent; color: var(--pink); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+    optgroup option { color: var(--text); font-size: 15px; letter-spacing: normal; text-transform: none; }
+  }
 </style>
 <canvas id="bg" aria-hidden="true"></canvas>
 <main>
@@ -381,7 +402,7 @@ const TEXT = {
   vi: {
     title: '3D Printer Music', sub: 'Biến motor máy in thành nhạc cụ: tạo G-code từ nốt nhạc hoặc file MIDI.',
     warn: 'File không điều khiển trục Z; mặc định chỉ home X và Y. Trước khi chạy: dọn sạch bàn in và đảm bảo đầu in đang cách bàn, nếu không nó sẽ cà lên bàn. Bạn tự chịu rủi ro khi chạy trên máy của mình.',
-    sPrinter: 'Máy in', printer: 'Kiểu máy', custom: 'Máy khác (tự nhập)', slinger: 'Bàn chạy (bed slinger)',
+    sPrinter: 'Máy in', printer: 'Kiểu máy', other: 'Máy in khác: chỉ cần đổi khổ in', slinger: 'Bàn chạy (bed slinger)',
     bedX: 'Bàn X (mm)', bedY: 'Bàn Y (mm)', spm: 'Bước đầy / mm', accel: 'Gia tốc (mm/s²)',
     accelHint: 'Gia tốc để trống thì dùng giá trị đang có trên máy. Nếu nhập, giá trị này giữ lại đến khi khởi động lại máy. Bước đầy/mm: puli 20 răng, motor 1,8° là 5; nghe lệch tông thì chỉnh ô này.',
     sMusic: 'Bản nhạc', mode: 'Chế độ', move2: 'Di chuyển động cơ, 2 bè', move1: 'Di chuyển động cơ, 1 bè', music: 'Motor sound (lệnh MUSIC)',
@@ -421,7 +442,7 @@ const TEXT = {
   en: {
     title: '3D Printer Music', sub: 'Turn your printer motors into an instrument: make G-code from notes or a MIDI file.',
     warn: 'The file never moves Z; by default it homes X and Y only. Before running: clear the bed and make sure the nozzle is above it, or it will scrape the bed. Run it at your own risk.',
-    sPrinter: 'Printer', printer: 'Printer type', custom: 'Other (enter values)', slinger: 'Bed slinger',
+    sPrinter: 'Printer', printer: 'Printer type', other: 'Other printer: just set the bed size', slinger: 'Bed slinger',
     bedX: 'Bed X (mm)', bedY: 'Bed Y (mm)', spm: 'Full steps / mm', accel: 'Acceleration (mm/s²)',
     accelHint: 'Leave acceleration empty to keep what the printer is using. If set, it stays until you restart the printer. Full steps/mm: 20T pulley with a 1.8° motor is 5; change it if the song sounds off-key.',
     sMusic: 'Music', mode: 'Mode', move2: 'Motor moves, 2 voices', move1: 'Motor moves, 1 voice', music: 'Motor sound (MUSIC command)',
@@ -484,10 +505,18 @@ if (typeof document !== 'undefined') {
     $('lang').checked = lang === 'en';
     const keep = $('printer').value || 'corexy:0';
     $('printer').textContent = '';
+    // "other printer" comes first; CoreXY or bed slinger still has to be chosen, or two voices get mixed
+    const other = document.createElement('optgroup');
+    other.label = t('other');
+    for (const kind of ['corexy', 'slinger']) {
+      const i = PRINTERS[kind].findIndex(p => p[0] === 'custom');
+      other.append(new Option(kind === 'corexy' ? 'CoreXY' : t('slinger'), `${kind}:${i}`));
+    }
+    $('printer').append(other);
     for (const kind in PRINTERS) {
       const group = document.createElement('optgroup');
       group.label = { corexy: 'CoreXY', slinger: t('slinger'), bambu: 'Bambu Lab' }[kind];
-      PRINTERS[kind].forEach((p, i) => group.append(new Option(p[0] === 'custom' ? t('custom') : p[0], `${kind}:${i}`)));
+      PRINTERS[kind].forEach((p, i) => { if (p[0] !== 'custom') group.append(new Option(p[0], `${kind}:${i}`)); });
       $('printer').append(group);
     }
     $('printer').value = keep;
