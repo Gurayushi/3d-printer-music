@@ -18,7 +18,7 @@ Turn the stepper motors of your 3D printer into an instrument. **3D Printer Musi
 
 ## Quick start
 
-1. Download `index.html` and open it in a modern browser.
+1. Download `musicprinter.html` and open it in a modern browser.
 2. Pick your printer, a mode and a song.
 3. Press **Play preview** to listen.
 4. Press **Download G-code** and copy the file to a USB stick or SD card, or enter your printer address and press **Send to printer**.
